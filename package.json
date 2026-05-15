@@ -1,0 +1,62 @@
+{
+  "name": "@zakkster/lite-math",
+  "version": "1.0.0",
+  "description": "Zero-GC 3D transform math: quaternion + 4x4 column-major matrix. Float32Array-only, fully unrolled, three.js-compatible compose order. Designed for tight per-frame budgets (Twitch extensions, WebGL/WebGPU, game loops).",
+  "type": "module",
+  "main": "Math.js",
+  "module": "Math.js",
+  "types": "./Math.d.ts",
+  "exports": {
+    ".": {
+      "types": "./Math.d.ts",
+      "import": "./Math.js",
+      "default": "./Math.js"
+    }
+  },
+  "files": [
+    "Math.js",
+    "Math.d.ts",
+    "README.md",
+    "llms.txt",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --expose-gc Math.test.js"
+  },
+  "keywords": [
+    "math",
+    "mat4",
+    "matrix4",
+    "quat",
+    "quaternion",
+    "transform",
+    "slerp",
+    "trs",
+    "column-major",
+    "webgl",
+    "webgpu",
+    "three-js-compatible",
+    "gl-matrix-alternative",
+    "zero-gc",
+    "allocation-free",
+    "typed-array",
+    "float32array",
+    "twitch-extension",
+    "game-math"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=14"
+  },
+  "author": "Zahary Shinikchiev <shinikchiev@yahoo.com>",
+  "homepage": "https://github.com/PeshoVurtoleta/lite-math#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeshoVurtoleta/lite-math.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeshoVurtoleta/lite-math/issues",
+    "email": "shinikchiev@yahoo.com"
+  },
+  "sideEffects": false
+}

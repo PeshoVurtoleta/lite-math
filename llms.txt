@@ -1,0 +1,79 @@
+# @zakkster/lite-math
+
+Zero-GC 3D transform math for JavaScript. Two namespaces — `quat` (quaternion) and `mat4` (4×4 column-major matrix) — over plain `Float32Array` buffers. Designed for tight per-frame budgets: Twitch extensions, WebGL/WebGPU, game loops.
+
+## Conventions
+
+- Quaternion: `Float32Array(4)`, layout `[x, y, z, w]` (Hamilton, w-last). Same as gl-matrix and three.js.
+- Matrix: `Float32Array(16)`, column-major. Same as WebGL/WebGPU.
+- Compose order: `mat4.compose(out, pos, rot, scale)` produces `T * R * S`. Same as three.js.
+- Euler order in `quat.fromEuler`: YXZ (yaw-pitch-roll). Angles in radians.
+- All ops that produce a math object write into a caller-provided `out` buffer.
+- The only allocators are `create()` and `clone()`. Call at setup, never in the per-frame loop.
+- Every binary op (`multiply`, `slerp`, etc.) is safe when `out` aliases an input.
+
+## API: quat
+
+- `quat.create(x?, y?, z?, w?) -> Float32Array(4)` — Allocates. Defaults to identity `(0,0,0,1)`.
+- `quat.clone(a) -> Float32Array(4)` — Allocates a copy.
+- `quat.copy(out, a) -> out` — In-place copy.
+- `quat.set(out, x, y, z, w) -> out` — Write components.
+- `quat.identity(out) -> out` — Write `(0,0,0,1)`.
+- `quat.multiply(out, a, b) -> out` — Hamilton product `a * b`. Aliasing-safe.
+- `quat.normalize(out, a) -> out` — Unit-length normalize. Returns identity if `a` is zero.
+- `quat.dot(a, b) -> number` — Dot product. Sign indicates 4-sphere hemisphere.
+- `quat.conjugate(out, a) -> out` — `(-x, -y, -z, w)`. Rotational inverse for unit quaternions.
+- `quat.slerp(out, a, b, t) -> out` — Spherical linear interp along shortest arc. Falls back to normalized lerp when nearly parallel (cos > 0.9995).
+- `quat.fromEuler(out, x, y, z) -> out` — YXZ Euler to unit quaternion. Radians.
+
+## API: mat4
+
+- `mat4.create() -> Float32Array(16)` — Allocates identity matrix.
+- `mat4.clone(a) -> Float32Array(16)` — Allocates copy.
+- `mat4.copy(out, a) -> out` — In-place copy.
+- `mat4.identity(out) -> out` — Write identity.
+- `mat4.multiply(out, a, b) -> out` — `a * b`. Aliasing-safe.
+- `mat4.invert(out, a) -> out | null` — Full 4×4 inverse. Returns `null` if singular (det ≈ 0). **Always check the return value.**
+- `mat4.fromQuat(out, q) -> out` — Pure rotation matrix from quaternion. Assumes `q` is unit.
+- `mat4.compose(out, pos, rot, scale) -> out` — `T * R * S`. `pos` and `scale` are `Float32Array(3)`, `rot` is a unit quaternion.
+
+## Usage pattern
+
+```js
+import { quat, mat4 } from '@zakkster/lite-math';
+
+// Setup — allocate once.
+const rot   = quat.create();
+const pos   = new Float32Array([0, 0, 0]);
+const scale = new Float32Array([1, 1, 1]);
+const world = mat4.create();
+
+// Per-frame — zero allocations.
+function tick() {
+    quat.slerp(rot, fromQuat, toQuat, t);
+    mat4.compose(world, pos, rot, scale);
+    // upload `world` to GPU
+}
+```
+
+## When to use vs alternatives
+
+- **vs gl-matrix:** Use lite-math when you only need TRS (no vec3/vec4 ops, no axis-angle, no dual quat) and want a single file you can audit in 5 minutes. Note: `gl-matrix`'s `fromRotationTranslationScale(out, q, v, s)` parameter order is `(rot, pos, scale)`; lite-math uses `(pos, rot, scale)` to match three.js.
+- **vs three.js:** Use lite-math when you can't afford the class-based allocation pattern (e.g. Twitch extensions with 1MB/3s budgets). Same compose math, same Euler order, just no scratch-object allocation.
+
+## Constraints
+
+- ES modules only (no CommonJS).
+- Node ≥14, all modern browsers with `Float32Array` and ES2015.
+- No SIMD path — pure scalar JS, optimized for V8/JSC inline.
+- No `vec3` ops included — inline them; a 3-element add is faster than any function call.
+
+## Files
+
+- `LiteMath.js` — implementation (~440 lines, single file, ESM).
+- `LiteMath.d.ts` — TypeScript definitions.
+- `LiteMath.test.js` — 51-test suite. Run: `node --expose-gc LiteMath.test.js`.
+
+## License
+
+MIT © Zahary Shinikchiev
